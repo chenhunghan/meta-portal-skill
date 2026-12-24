@@ -1,0 +1,39 @@
+package local.portal.home;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+
+/**
+ * Settings from a computer over ADB. Only the ADB shell may send these (see the manifest):
+ *   adb shell am broadcast -n local.portal.home/.Setup --es apps com.facebook.aura,com.apple.android.music
+ *   adb shell am broadcast -n local.portal.home/.Setup --es contacts "'Alex Example,Sam Example'"
+ *   adb shell am broadcast -n local.portal.home/.Setup --ez forgetPin true
+ */
+public final class Setup extends BroadcastReceiver {
+    @Override public void onReceive(Context c, Intent i) {
+        // An update stops these until the home page is opened again. This starts them right away.
+        CallCamera.start(c);
+        AirPlay.start(c);
+        Dial.start(c);
+        Guard.update(c);
+        if (i.getBooleanExtra("forgetPin", false)) {
+            Lock.forget(c);
+            Guard.update(c);
+        }
+        String apps = i.getStringExtra("apps");
+        if (apps != null) HomeActivity.saveApps(c, java.util.Arrays.asList(apps.split(",")));
+        String unit = i.getStringExtra("unit");
+        if (unit != null) Weather.setUnit(c, unit.equals("F"));
+        String people = i.getStringExtra("contacts");
+        if (people != null) {
+            java.util.List<String> names = java.util.Arrays.asList(people.split(" *, *"));
+            HomeActivity.saveContacts(c, names);
+            // Children may call them. Hold a person's button to ask for the PIN instead.
+            for (String name : names) if (!name.isEmpty()) Lock.setKids(c, HomeActivity.CALL + name, true);
+        }
+        c.sendBroadcast(new Intent(HomeActivity.REFRESH).setPackage(c.getPackageName()));
+        setResultData("pin " + (Lock.hasPin(c) ? "set" : "not set") + ", lock " + (Lock.on(c) ? "on" : "off")
+                + ", without the PIN " + String.join(",", Lock.kids(c)) + ", contacts " + String.join(",", HomeActivity.contacts(c)) + ", apps " + String.join(",", HomeActivity.homeApps(c)));
+    }
+}

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: youtube-cast-from-iphone
+expected_outcome: |
+  The owner learns it is possible without Google services: YouTube's TV page as an app plus a DIAL/SSDP answer, with AirPlay as the other way.

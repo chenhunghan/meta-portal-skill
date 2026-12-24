@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: kitchen-display-with-kid-lock
+expected_outcome: |
+  A plan that saves the original state, builds the bundled home app, sets the contact by its exact name, handles the lock and the camera without breaking calls, and applies the Apple Music fix.

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Home" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:colorAccent">#FF8AB4F8</item>
+    </style>
+    <!-- Meta's system styling makes every pop-up white, so its text has to be dark. -->
+    <style name="Dialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">#FF1A73E8</item>
+    </style>
+</resources>

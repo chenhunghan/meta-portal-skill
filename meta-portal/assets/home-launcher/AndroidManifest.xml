@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.portal.home">
+    <!-- Only used for the weather, and to answer phones that look for a TV (Dial). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Only used to colour the Back and Home buttons over other apps. See TopButtons. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- Only used to pause the screensaver while Meta's calling page is open. Granted by setup.sh. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+
+    <!-- Only used to switch Meta's camera service on for calls and off again. See CallCamera. -->
+    <uses-permission android:name="com.facebook.aloha.START_CAMERA_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+
+    <!-- Only used to see which app is in front: for the parent lock (Guard), and to leave AirPlay
+         when it has ended (AirPlay). Granted by setup.sh. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+
+    <!-- Only used to hear phones that look for a TV, and to end the screensaver when one connects. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@drawable/icon"
+        android:label="Portal Home"
+        android:theme="@style/Home"
+        android:usesCleartextTraffic="false">
+        <activity
+            android:name=".HomeActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|fontScale|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:windowSoftInputMode="adjustPan">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <service android:name=".CallCamera" android:exported="false" />
+        <service android:name=".Guard" android:exported="false" />
+        <service android:name=".CallContact" android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/call_contact" />
+        </service>
+        <!-- Only the ADB shell holds DUMP. -->
+        <receiver android:name=".Setup" android:exported="true" android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: reset-screen-after-music
+expected_outcome: |
+  The owner is told to pick Try again, learns that Meta's Control Center crashes while Apple Music plays, and gets the commands that stop it, with the restart they need.

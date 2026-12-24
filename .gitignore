@@ -1,0 +1,5 @@
+meta-portal-workspace/
+*.skill
+*.apk
+*.keystore
+.DS_Store
