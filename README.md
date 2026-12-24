@@ -1,4 +1,4 @@
-# meta-portal
+# meta-portal-skill
 
 **Give your old Facebook/Meta Portal a new life, by asking an AI agent.**
 
@@ -17,14 +17,14 @@ Cursor how Portals work. You say what you want, and the agent does it over a USB
 ## Add it to your agent
 
 ```bash
-npx skills add chenhunghan/meta-portal
+npx skills add chenhunghan/meta-portal-skill
 ```
 
 It asks which agent you use. Prefer to do it by hand? Copy the `meta-portal` folder into your agent's
 skills folder, for Claude Code that is `~/.claude/skills/`.
 
 In the Claude app, upload `meta-portal.skill` from the
-[latest release](https://github.com/chenhunghan/meta-portal/releases/latest). There it can only advise you,
+[latest release](https://github.com/chenhunghan/meta-portal-skill/releases/latest). There it can only advise you,
 not control the Portal.
 
 ## Connect your Portal
@@ -38,7 +38,7 @@ not control the Portal.
 - **Use it at your own risk.** The skill is careful and saves your settings first, but a bad change can
   still end in a factory reset.
 - **Tested on** a first-generation Portal+ (Android 9) and a Portal with Android 10. Tried another model?
-  Please [open an issue](https://github.com/chenhunghan/meta-portal/issues) and say how it went, without
+  Please [open an issue](https://github.com/chenhunghan/meta-portal-skill/issues) and say how it went, without
   names, network names or serial numbers.
 - Portals no longer get security updates, so don't use them for banking or work.
 
