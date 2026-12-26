@@ -82,6 +82,12 @@ until it is up, and on the way home lowers it and reconnects Tailscale. Tested b
 
 - Once, on the device: WireGuard > Settings > Advanced > "Allow remote control apps". It is off by
   default, and then nothing answers the commands.
+- WireGuard must be free of battery limits: `adb shell cmd deviceidle whitelist +com.wireguard.android`
+  (in `setup.sh`). Otherwise it works while testing and fails later with "Not allowed to start service",
+  once WireGuard has been in the background a while. Reproduce with `am make-uid-idle com.wireguard.android`.
+- Tailscale doesn't connect by itself after a restart. `Vpn.remember` does it if it was connected before.
+- A page left open loses its connection when the tunnel goes, and complains when it is opened again.
+  The home app sends the extra `fresh`, and `web-app` then loads the page again.
 - If WireGuard was installed after the home app, run `setup.sh` again: the permission to control
   tunnels can only be granted once WireGuard is there.
 - Tailscale reconnects without a new consent question after `com.tailscale.ipn.CONNECT_VPN`, sent to

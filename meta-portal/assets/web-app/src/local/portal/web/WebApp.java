@@ -12,6 +12,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.webkit.CookieManager;
+import android.webkit.JsResult;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -40,8 +41,11 @@ public final class WebApp extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable look = this::look;
     private final Runnable hideBar = () -> fullScreen(watching());
+    private final Runnable back = () -> away = false;
     private static final int BAR_MS = 5000;
     private boolean played;
+    /** Out of sight, or loading again: the page's complaints about a lost connection are old news. */
+    private boolean away;
     private int without;
 
     @Override protected void onCreate(Bundle state) {
@@ -70,6 +74,10 @@ public final class WebApp extends Activity {
                 return r.isForMainFrame() && !ours(r.getUrl());
             }
 
+            @Override public void onPageFinished(WebView v, String url) {
+                away = false;
+            }
+
             @Override public void doUpdateVisitedHistory(WebView v, String url, boolean reload) {
                 if (!tv()) return;
                 handler.removeCallbacks(hideBar);
@@ -80,6 +88,12 @@ public final class WebApp extends Activity {
             /** Nothing instead of a big grey play sign while a video loads. */
             @Override public Bitmap getDefaultVideoPoster() {
                 return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+            }
+
+            @Override public boolean onJsAlert(WebView v, String url, String message, JsResult result) {
+                if (!away) return false;
+                result.cancel();
+                return true;
             }
 
             /** Protected video only. The camera, microphone and so on stay off. */
@@ -165,6 +179,11 @@ public final class WebApp extends Activity {
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         if (i.hasExtra("query")) web.loadUrl(start(i));
+        if (i.getBooleanExtra("fresh", false)) { // The home page has just connected this app's VPN again.
+            handler.removeCallbacks(back);
+            away = true;
+            web.reload();
+        }
         watchPhone(i);
     }
 
@@ -191,6 +210,7 @@ public final class WebApp extends Activity {
     @Override protected void onStop() {
         super.onStop();
         handler.removeCallbacksAndMessages(null);
+        away = true;
         web.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE));
         web.evaluateJavascript("document.querySelectorAll('video,audio').forEach(m => m.pause())", null);
         web.onPause();
@@ -201,6 +221,7 @@ public final class WebApp extends Activity {
     @Override protected void onStart() {
         super.onStart();
         web.onResume();
+        handler.post(back); // Unless onNewIntent, which comes right after this, loads the page again.
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {

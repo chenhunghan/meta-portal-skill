@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.util.Log;
 import java.net.Inet4Address;
 import java.net.InetAddress;
@@ -19,7 +20,8 @@ import java.util.Collections;
  * was connected is cut off meanwhile and connected again afterwards.
  *
  * A tunnel that was already on is not ours, and stays on. Needs WireGuard's "control tunnels"
- * permission, and "Allow remote control apps" in WireGuard's advanced settings.
+ * permission, "Allow remote control apps" in WireGuard's advanced settings, and no battery limits for
+ * WireGuard: otherwise Android doesn't let it start its VPN once it has been in the background a while.
  */
 final class Vpn {
     private static final String WIREGUARD = "com.wireguard.android";
@@ -29,6 +31,12 @@ final class Vpn {
     private static final Handler UI = new Handler(Looper.getMainLooper());
     /** Counts the switches, so that a newer one ends the waiting of an older one. */
     private static int turn;
+    /** Tailscale was told to connect, and may need until then. Counts as connected. */
+    private static final long CONNECT_MS = 30_000L;
+    private static long connectingUntil;
+
+    /** The tunnel was told to go down and may still look connected. */
+    private static boolean lowering;
 
     interface Done {
         void ready(boolean ok);
@@ -49,14 +57,28 @@ final class Vpn {
         return saved(c).getString("app:" + pkg, "");
     }
 
+    /** A VPN other than Tailscale is connected. */
+    static boolean on() {
+        return !lowering && running(false);
+    }
+
     /** Switches the tunnel on and waits until it is there. */
     static void up(Context c, String tunnel, Done done) {
         int mine = ++turn;
+        if (lowering) { // Opened again right away: let it go down first, or it would go down later.
+            await(mine, false, off -> {
+                lowering = false;
+                up(c, tunnel, done);
+            });
+            return;
+        }
         if (running(false)) {
             done.ready(true);
             return;
         }
-        saved(c).edit().putString("ours", tunnel).putBoolean("tailscale", running(true)).commit();
+        boolean tailscale = running(true) || SystemClock.elapsedRealtime() < connectingUntil
+                || saved(c).getBoolean("tailscale", false); // The last switch back wasn't finished.
+        saved(c).edit().putString("ours", tunnel).putBoolean("tailscale", tailscale).commit();
         wireguard(c, "SET_TUNNEL_UP", tunnel);
         await(mine, true, done);
     }
@@ -67,15 +89,39 @@ final class Vpn {
         if (tunnel.isEmpty()) return;
         int mine = ++turn;
         boolean tailscale = saved(c).getBoolean("tailscale", false);
+        lowering = true;
         wireguard(c, "SET_TUNNEL_DOWN", tunnel);
         await(mine, false, off -> {
+            lowering = false;
             Log.i("PortalHome", "tunnel off: " + off + ", Tailscale again: " + tailscale);
             if (!off) return; // Tried again the next time the home page opens.
             saved(c).edit().remove("ours").remove("tailscale").commit();
-            if (tailscale) c.sendBroadcast(new Intent(TAILSCALE + ".CONNECT_VPN")
-                    .setClassName(TAILSCALE, TAILSCALE + ".IPNReceiver")
-                    .addFlags(Intent.FLAG_RECEIVER_FOREGROUND));
+            if (!tailscale) return;
+            connect(c);
         });
+    }
+
+    private static void connect(Context c) {
+        connectingUntil = SystemClock.elapsedRealtime() + CONNECT_MS;
+        c.sendBroadcast(new Intent(TAILSCALE + ".CONNECT_VPN")
+                .setClassName(TAILSCALE, TAILSCALE + ".IPNReceiver")
+                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND));
+    }
+
+    /**
+     * Tailscale doesn't connect by itself after the Portal has restarted. If it was connected when the
+     * home page last looked, connect it again, once for each start. The page looks every minute.
+     */
+    static void remember(Context c) {
+        SharedPreferences s = saved(c);
+        int boot = Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, 0);
+        if (s.getInt("boot", -1) != boot) {
+            s.edit().putInt("boot", boot).commit();
+            if (s.getBoolean("last", false) && s.getString("ours", "").isEmpty()) connect(c);
+        } else if (s.getString("ours", "").isEmpty() && SystemClock.elapsedRealtime() > connectingUntil
+                && s.getBoolean("last", false) != running(true)) {
+            s.edit().putBoolean("last", running(true)).commit();
+        }
     }
 
     private static void wireguard(Context c, String action, String tunnel) {

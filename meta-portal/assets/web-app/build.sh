@@ -23,11 +23,18 @@ cp "$ICON" "$OUT/res/drawable-nodpi/picture.png"; mkdir "$OUT/res/drawable"
 printf '<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item><color android:color="#FF000000" /></item><item android:drawable="@drawable/picture" /></layer-list>' > "$OUT/res/drawable/icon.xml"
 xml() { printf %s "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e "s/'/\\\\'/g"; }
 printf '<resources><string name="name">%s</string><string name="url">%s</string><string name="site">%s</string><bool name="tv">%s</bool></resources>' "$(xml "$NAME")" "$(xml "$URL")" "$SITE" "$TV" > "$OUT/res/values/app.xml"
+# Meta's system styling makes every pop-up white, so its text has to be dark.
+cat > "$OUT/res/values/styles.xml" <<R
+<resources>
+    <style name="Page" parent="@android:style/Theme.Material.NoActionBar"><item name="android:alertDialogTheme">@style/Dialog</item></style>
+    <style name="Dialog" parent="@android:style/Theme.Material.Light.Dialog.Alert"><item name="android:colorAccent">#FF1A73E8</item></style>
+</resources>
+R
 cat > "$OUT/AndroidManifest.xml" <<M
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.portal.web.$ID">
     <uses-permission android:name="android.permission.INTERNET" />
     <application android:label="@string/name" android:icon="@drawable/icon" android:allowBackup="false"
-        android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar">
+        android:usesCleartextTraffic="false" android:theme="@style/Page">
         <activity android:name="local.portal.web.WebApp" android:exported="true" android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|fontScale|uiMode">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>

@@ -150,6 +150,7 @@ public final class HomeActivity extends Activity {
 
     private final BroadcastReceiver timeChanged = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
+            Vpn.remember(c);
             showTime();
         }
     };
@@ -236,6 +237,7 @@ public final class HomeActivity extends Activity {
         super.onStart();
         TopButtons.hide();
         Guard.allow(false);
+        Vpn.remember(this);
         Vpn.down(this);
         calling = false;
         screensaverBack();
@@ -913,21 +915,27 @@ public final class HomeActivity extends Activity {
     private void open(ResolveInfo ri) {
         String tunnel = Vpn.tunnel(this, ri.activityInfo.packageName);
         if (tunnel.isEmpty()) {
-            start(ri);
+            start(ri, false);
+            return;
+        }
+        if (Vpn.on()) {
+            start(ri, false);
             return;
         }
         Toast.makeText(this, "Connecting the VPN for " + name(ri), Toast.LENGTH_SHORT).show();
         Vpn.up(this, tunnel, ok -> {
             if (!ok) Toast.makeText(this, "The VPN didn't connect. Try it in WireGuard.", Toast.LENGTH_LONG).show();
-            start(ri);
+            start(ri, true);
         });
     }
 
-    private void start(ResolveInfo ri) {
+    /** fresh: its VPN was off meanwhile, so a page it still has open should load again. See WebApp. */
+    private void start(ResolveInfo ri, boolean fresh) {
         leaving = true;
         try {
             startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                     .setClassName(ri.activityInfo.packageName, ri.activityInfo.name)
+                    .putExtra("fresh", fresh)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
         } catch (RuntimeException e) {
             leaving = false;
