@@ -9,7 +9,18 @@
    take the newest version that still says 28 or lower. Examples from late 2026: Apple Music 4.9.5.1
    ran on Android 9, 5.x needs 10.
 3. **Where from?** Best first: the maker's own download, F-Droid, Aurora Store (gets apps straight from
-   Google Play, anonymous login possible), APKMirror or APKPure.
+   Google Play, anonymous login possible), APKMirror. APKPure last, and only if the signature matches
+   the maker's published one: `apkeep` refuses it without `-o acknowledge_dangers=true`, because it has
+   served altered apps. That risk is the owner's to accept.
+
+**Aurora's own puzzles:**
+- *A `market://details?id=...` link keeps spinning:* force-stop Aurora, open it from its icon, wait for
+  the app lists, then send the link again. A link alone doesn't seem to renew an expired session.
+- *"App not purchased / unavailable in your country":* find out whether the limit is real before trying
+  other accounts. Open `https://play.google.com/store/apps/details?id=PACKAGE&gl=XX` signed out, with
+  the owner's country and then the maker's: where the app isn't offered, the Install button is missing.
+  If it is real, try the website as an app (below). The site can open while its videos are still
+  limited by region, so play one before calling it done.
 
 ## Check a download before installing it
 
