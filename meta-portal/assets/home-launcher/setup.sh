@@ -11,6 +11,7 @@ adb shell cmd package compile -m speed -f local.portal.home # opens faster
 adb shell appops set local.portal.home SYSTEM_ALERT_WINDOW allow # coloured Back and Home buttons
 adb shell pm grant local.portal.home android.permission.WRITE_SECURE_SETTINGS # pause the screensaver for calls
 adb shell appops set local.portal.home GET_USAGE_STATS allow # parent lock, AirPlay: see which app is in front
+adb shell pm grant local.portal.home com.wireguard.android.permission.CONTROL_TUNNELS 2>/dev/null || true # VPN for the apps that need it
 
 # Meta's Control Center crashes over and over while Apple Music plays, until Android offers a
 # factory reset. Without its pop-up panel it doesn't. It reads this setting only when it starts,

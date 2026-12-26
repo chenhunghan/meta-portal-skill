@@ -29,9 +29,10 @@ adb shell am broadcast -n local.portal.home/.Setup       # restarts its helpers,
 #   --es apps com.example.one,com.example.two            which apps, in this order
 #   --es contacts "'Alex Example,Sam Example'"           one-tap video calls, names as on Meta's card
 #   --es unit F                                          Fahrenheit (C is standard)
+#   --es vpnApp com.example.one --es tunnel Name         this app needs a WireGuard tunnel, see below
 #   --ez forgetPin true                                  the parents forgot the PIN
 ```
-On the device: hold the clock for all apps and settings, hold an icon to remove it or to open it
+On the device: "All apps" shows everything, hold an icon to remove it or to open it
 without the PIN, tap the weather to choose the city. New apps appear by themselves.
 
 With the lock on, apps need the PIN and the contact buttons don't: children may call the people chosen
@@ -48,6 +49,7 @@ needs reading to change something.
 | `Lock.java`, `Guard.java` | PIN, and sending other apps back home while locked |
 | `CallContact.java`, `CallCamera.java` | one-tap calls, camera only during calls: `calls-and-camera.md` |
 | `AirPlay.java`, `Dial.java`, `Screen.java` | casting: `phone-to-portal.md` |
+| `Vpn.java` | a WireGuard tunnel only while an app that needs it is open |
 | `Setup.java` | options over ADB |
 
 It sends nothing about the owner except the place for the weather. Until a city is chosen, it asks
@@ -67,7 +69,24 @@ This is the most common complaint. Causes, in order:
 2. The buttons are there, but white on white. `TopButtons` solves this; it needs "display over other apps".
 3. A full-screen app hides them: swipe down from the top edge.
 
+4. Meta's white house icon can go missing while its button still works (seen once, cause unknown).
+   Press where it should be; the icon came back after going home.
+
 `adb shell input keyevent KEYCODE_HOME` always helps in the meantime.
+
+## A VPN only for the app that needs it
+
+Android runs one VPN at a time, so a WireGuard tunnel for one streaming app cuts off Tailscale, and
+remote ADB with it. `Vpn.java` raises the tunnel when that app is opened from the home page, waits
+until it is up, and on the way home lowers it and reconnects Tailscale. Tested both ways on Android 9.
+
+- Once, on the device: WireGuard > Settings > Advanced > "Allow remote control apps". It is off by
+  default, and then nothing answers the commands.
+- If WireGuard was installed after the home app, run `setup.sh` again: the permission to control
+  tunnels can only be granted once WireGuard is there.
+- Tailscale reconnects without a new consent question after `com.tailscale.ipn.CONNECT_VPN`, sent to
+  its `.IPNReceiver`. Turning WireGuard off by itself doesn't bring it back.
+- The tunnel stays up if the Portal falls asleep inside the app. Only the home page lowers it.
 
 ## Parent lock
 

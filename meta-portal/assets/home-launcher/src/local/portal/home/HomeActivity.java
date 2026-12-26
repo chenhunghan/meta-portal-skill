@@ -64,7 +64,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * One page: clock, weather, the favourite apps and volume. Hold the clock for every other app.
+ * One page: clock, weather, the favourite apps and volume. "All apps" has every other app; so has holding the clock.
  * The lock button makes everything except the kids' apps ask for the parents' PIN. See Lock and Guard.
  */
 public final class HomeActivity extends Activity {
@@ -74,7 +74,7 @@ public final class HomeActivity extends Activity {
     /** Icon cells grow to fill the page up to MAX, and the page scrolls rather than go below MIN. */
     private static final int MAX_CELL = 330;
     private static final int MAX_CELL_PORTRAIT = 400;
-    private static final int MIN_CELL = 190;
+    private static final int MIN_CELL = 150;
 
     /** First in the "Apps and settings" list. Portal Settings holds the ADB switch. */
     private static final String[] PINNED = {"com.facebook.alohaapps.settings", "com.android.settings"};
@@ -236,6 +236,7 @@ public final class HomeActivity extends Activity {
         super.onStart();
         TopButtons.hide();
         Guard.allow(false);
+        Vpn.down(this);
         calling = false;
         screensaverBack();
         IntentFilter time = new IntentFilter(Intent.ACTION_TIME_TICK);
@@ -595,15 +596,7 @@ public final class HomeActivity extends Activity {
             if (ri != null) apps.add(ri);
         }
         List<String> people = contacts(this);
-        int count = people.size() + apps.size();
-        if (count == 0) {
-            TextView hint = text(28, 0xFFC4C9D4);
-            hint.setGravity(Gravity.CENTER);
-            hint.setText("Hold the clock to see your apps,\nthen hold an app to add it here.");
-            tiles.addView(hint, new FrameLayout.LayoutParams(-1, -1));
-            return;
-        }
-
+        int count = people.size() + apps.size() + 1; // And "All apps".
         int columns = 1;
         int cell = 0;
         for (int c = 1; c <= count; c++) {
@@ -635,10 +628,18 @@ public final class HomeActivity extends Activity {
             at.height = cell;
             grid.addView(tile(ri, size * 62 / 100, Math.max(20, size / 11)), at);
         }
+        GridLayout.LayoutParams last = new GridLayout.LayoutParams();
+        last.width = cell;
+        last.height = cell;
+        View all = tile(getDrawable(R.drawable.apps), "All apps", 0.22f, size * 62 / 100, Math.max(20, size / 11));
+        all.setOnClickListener(v -> parentsOnly(this::openDrawer));
+        grid.addView(all, last);
         FrameLayout centre = new FrameLayout(this);
         centre.addView(grid, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        scroll.setVerticalFadingEdgeEnabled(true); // More below fades out instead of being cut.
+        scroll.setFadingEdgeLength(u(60));
         scroll.addView(centre);
         tiles.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
     }
@@ -711,7 +712,7 @@ public final class HomeActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = text(40, Color.WHITE);
-        title.setText("Apps and settings");
+        title.setText("All apps");
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         TextView close = text(26, Color.WHITE);
         close.setText("Close");
@@ -720,6 +721,9 @@ public final class HomeActivity extends Activity {
         close.setOnClickListener(v -> closeDrawer());
         bar.addView(close);
         page.addView(bar);
+        TextView how = text(24, 0xFFC4C9D4);
+        how.setText("Hold an app to put it on the home page or take it off.");
+        page.addView(how);
 
         drawerGrid = new GridLayout(this);
         ScrollView scroll = new ScrollView(this);
@@ -907,6 +911,19 @@ public final class HomeActivity extends Activity {
     }
 
     private void open(ResolveInfo ri) {
+        String tunnel = Vpn.tunnel(this, ri.activityInfo.packageName);
+        if (tunnel.isEmpty()) {
+            start(ri);
+            return;
+        }
+        Toast.makeText(this, "Connecting the VPN for " + name(ri), Toast.LENGTH_SHORT).show();
+        Vpn.up(this, tunnel, ok -> {
+            if (!ok) Toast.makeText(this, "The VPN didn't connect. Try it in WireGuard.", Toast.LENGTH_LONG).show();
+            start(ri);
+        });
+    }
+
+    private void start(ResolveInfo ri) {
         leaving = true;
         try {
             startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)

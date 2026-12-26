@@ -89,6 +89,15 @@ Portal. In the Portal's copy, replace it with the public ranges (everything exce
 working with the VPN on. Say that calls get slower, that regional video may refuse, and that one
 tunnel file works on one device at a time.
 
+## ADB from anywhere, over Tailscale
+
+The universal APK from pkgs.tailscale.com/stable runs on Android 9 without Google services. After the
+owner has signed in on both devices: `adb tcpip 5555` over USB, then `adb connect <Tailscale address>:5555`.
+- Tell the owner that the port is then open on the home Wi-Fi too (`adb usb` closes it), and that a
+  restart ends it, so the cable is needed once more.
+- With cable and network both connected, every command needs `ANDROID_SERIAL`.
+- Another VPN cuts it off. `Vpn.java` in the home app switches between the two, see `home-screen.md`.
+
 ## Privacy defaults
 
 Before first use: no permissions the function doesn't need, usage statistics and personalisation off,

@@ -9,6 +9,7 @@ import android.content.Intent;
  *   adb shell am broadcast -n local.portal.home/.Setup --es apps com.facebook.aura,com.apple.android.music
  *   adb shell am broadcast -n local.portal.home/.Setup --es contacts "'Alex Example,Sam Example'"
  *   adb shell am broadcast -n local.portal.home/.Setup --ez forgetPin true
+ *   adb shell am broadcast -n local.portal.home/.Setup --es vpnApp some.app --es tunnel Name   (see Vpn)
  */
 public final class Setup extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
@@ -31,6 +32,11 @@ public final class Setup extends BroadcastReceiver {
             HomeActivity.saveContacts(c, names);
             // Children may call them. Hold a person's button to ask for the PIN instead.
             for (String name : names) if (!name.isEmpty()) Lock.setKids(c, HomeActivity.CALL + name, true);
+        }
+        String vpnApp = i.getStringExtra("vpnApp");
+        if (vpnApp != null) {
+            String tunnel = i.getStringExtra("tunnel");
+            Vpn.set(c, vpnApp, tunnel == null ? "" : tunnel);
         }
         c.sendBroadcast(new Intent(HomeActivity.REFRESH).setPackage(c.getPackageName()));
         setResultData("pin " + (Lock.hasPin(c) ? "set" : "not set") + ", lock " + (Lock.on(c) ? "on" : "off")

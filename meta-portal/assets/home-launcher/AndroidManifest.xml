@@ -20,6 +20,9 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Only used to switch the tunnel an app needs on and off. See Vpn. Granted by setup.sh. -->
+    <uses-permission android:name="com.wireguard.android.permission.CONTROL_TUNNELS" />
+
     <application
         android:allowBackup="false"
         android:icon="@drawable/icon"
