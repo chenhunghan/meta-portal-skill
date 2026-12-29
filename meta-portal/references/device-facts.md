@@ -22,6 +22,8 @@ All are user builds with the bootloader locked. arm64 on the tested Portal+.
 - **No home or back button** on the device. Meta's status bar draws a white Back and Home at the top
   left over other apps. On light apps they are nearly invisible, and full-screen apps hide them.
 - **The camera apps see is not the real one.** See `calls-and-camera.md`.
+- **The microphone is silent for apps that aren't on the screen**, without any error. See `voice.md`.
+- **Bluetooth LE works but isn't announced** (seen on Android 9), so apps say it is missing. See `voice.md`.
 - **Security patches stopped years ago.** Reasonable for a display at home; not the place for banking
   or work accounts.
 - **Does ADB stay on after a restart?** It did in every restart on both tested devices, but some

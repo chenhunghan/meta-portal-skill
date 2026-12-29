@@ -148,6 +148,31 @@ public final class HomeActivity extends Activity {
     private float scale;
     private boolean portrait;
 
+    /**
+     * The dim clock: instead of the screensaver, the untouched page dims to a clock (option idleClock).
+     * While a screensaver runs, the Portal counts no app as on the screen and mutes its microphone, so
+     * "Hey Muse" would go deaf.
+     */
+    private static final long IDLE_MS = 60_000L;
+    private static final float DIM_BRIGHTNESS = 0.02f;
+    private View dim;
+    private TextView dimClock;
+    private boolean dimmed;
+    private final Runnable idleTask = this::enterDim;
+
+    /** Hey Muse says when its card opens and closes. The dimmed page would leave the card too dark to notice. */
+    private static final String TALKING = "local.portal.home.TALKING";
+    /** In case Hey Muse stops without saying so. Its conversations are shorter. */
+    private static final long LONGEST_TALK_MS = 11 * 60_000L;
+    private long talkingUntil;
+    private final BroadcastReceiver talking = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            talkingUntil = i.getBooleanExtra("on", false) ? SystemClock.elapsedRealtime() + LONGEST_TALK_MS : 0;
+            wake();
+            scheduleIdle();
+        }
+    };
+
     private final BroadcastReceiver timeChanged = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             Vpn.remember(c);
@@ -181,6 +206,7 @@ public final class HomeActivity extends Activity {
             showTiles();
             showLock();
             showWeather();
+            keepAwakeNoDream();
         }
     };
 
@@ -221,6 +247,9 @@ public final class HomeActivity extends Activity {
         drawer = buildDrawer();
         drawer.setVisibility(View.GONE);
         root.addView(drawer);
+        dim = buildDim();
+        dim.setVisibility(dimmed ? View.VISIBLE : View.GONE);
+        root.addView(dim);
         // Always draw under the status bar, so the page doesn't jump when Meta hides it.
         root.setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
@@ -246,16 +275,21 @@ public final class HomeActivity extends Activity {
         time.addAction(Intent.ACTION_TIMEZONE_CHANGED);
         registerReceiver(timeChanged, time);
         registerReceiver(volumeChanged, new IntentFilter(VOLUME_CHANGED));
+        talkingUntil = 0;
+        registerReceiver(talking, new IntentFilter(TALKING));
         audio.registerAudioPlaybackCallback(soundChanged, ui);
         showTime();
         showVolume();
         showPlayback(audio.getActivePlaybackConfigurations());
         refreshWeather();
+        keepAwakeNoDream();
     }
 
     @Override protected void onResume() {
         super.onResume();
         leaving = false;
+        wake();
+        scheduleIdle();
     }
 
     /**
@@ -274,8 +308,10 @@ public final class HomeActivity extends Activity {
     @Override protected void onStop() {
         unregisterReceiver(timeChanged);
         unregisterReceiver(volumeChanged);
+        unregisterReceiver(talking);
         audio.unregisterAudioPlaybackCallback(soundChanged);
         ui.removeCallbacks(weatherTask);
+        wake(); // Leave no dim brightness on the window for the next app.
         parent = false;
         closePad();
         TopButtons.show(this, calling);
@@ -582,6 +618,82 @@ public final class HomeActivity extends Activity {
         boolean h24 = DateFormat.is24HourFormat(this);
         clock.setText(DateFormat.format(h24 ? "HH:mm" : "h:mm", now));
         date.setText(DateFormat.format(DateFormat.getBestDateTimePattern(l, "EEEEMMMMd"), now));
+        if (dimClock != null) dimClock.setText(DateFormat.format(h24 ? "HH:mm" : "h:mm", now));
+    }
+
+    // --- idle screen -------------------------------------------------------------
+
+    private View buildDim() {
+        FrameLayout d = new FrameLayout(this);
+        d.setBackgroundColor(Color.BLACK);
+        d.setClickable(true); // swallow the first touch that wakes it, so it doesn't open an app
+        dimClock = text(150, 0xFF8894A6);
+        dimClock.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        dimClock.setIncludeFontPadding(false);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.CENTER;
+        d.addView(dimClock, lp);
+        return d;
+    }
+
+    private void scheduleIdle() {
+        ui.removeCallbacks(idleTask);
+        if (!idleClock(this)) return;
+        ui.postDelayed(idleTask, IDLE_MS);
+    }
+
+    private void enterDim() {
+        if (SystemClock.elapsedRealtime() < talkingUntil) {
+            scheduleIdle();
+            return;
+        }
+        if (dimmed || drawerOpen() || pad != null) return;
+        dimmed = true;
+        showTime();
+        if (dim != null) dim.setVisibility(View.VISIBLE);
+        setBrightness(DIM_BRIGHTNESS);
+    }
+
+    private void wake() {
+        ui.removeCallbacks(idleTask);
+        if (dimmed) {
+            dimmed = false;
+            if (dim != null) dim.setVisibility(View.GONE);
+            setBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE);
+        }
+    }
+
+    private void setBrightness(float value) {
+        WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.screenBrightness = value;
+        getWindow().setAttributes(lp);
+    }
+
+    @Override public void onUserInteraction() {
+        super.onUserInteraction();
+        wake();
+        scheduleIdle();
+    }
+
+    static boolean idleClock(Context c) {
+        return c.getSharedPreferences("home", MODE_PRIVATE).getBoolean("idleClock", false);
+    }
+
+    static void setIdleClock(Context c, boolean on) {
+        c.getSharedPreferences("home", MODE_PRIVATE).edit().putBoolean("idleClock", on).commit();
+        try { Settings.Secure.putInt(c.getContentResolver(), SCREENSAVER, on ? 0 : 1); } catch (RuntimeException ignored) {}
+    }
+
+    private void keepAwakeNoDream() {
+        if (!idleClock(this)) {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            wake();
+            return;
+        }
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        try { Settings.Secure.putInt(getContentResolver(), SCREENSAVER, 0); } catch (RuntimeException ignored) {}
+        scheduleIdle();
     }
 
     /** Lay the chosen apps out in whichever grid gives the biggest icons. */

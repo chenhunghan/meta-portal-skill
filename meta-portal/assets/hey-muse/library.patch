@@ -1,0 +1,68 @@
+diff --git a/build.gradle.kts b/build.gradle.kts
+index f53f162..1c98f29 100644
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -26,7 +26,7 @@ subprojects {
+         sourceSets.getByName("main").assets.directories.add(noticeDir.absolutePath)
+         namespace = "io.github.muserooms.muse." + project.name.replace("-", "")
+         compileSdk = 35
+-        defaultConfig { minSdk = 30 }
++        defaultConfig { minSdk = 28 } // Portal+ is Android 9
+         compileOptions {
+             sourceCompatibility = JavaVersion.VERSION_17
+             targetCompatibility = JavaVersion.VERSION_17
+diff --git a/core/src/main/java/io/github/muserooms/muse/protocol/ChatWait.kt b/core/src/main/java/io/github/muserooms/muse/protocol/ChatWait.kt
+index e5ba623..5be5248 100644
+--- a/core/src/main/java/io/github/muserooms/muse/protocol/ChatWait.kt
++++ b/core/src/main/java/io/github/muserooms/muse/protocol/ChatWait.kt
+@@ -132,7 +132,8 @@ suspend fun LinkSession.sendAndWait(
+     } catch (timeout: TimeoutCancellationException) {
+         currentCoroutineContext().ensureActive()
+         outcome(ChatProblem.TIMEOUT)
+-    } catch (_: ChatRefused) {
++    } catch (refused: ChatRefused) {
++        android.util.Log.w("HeyMuse", "chat: ${refused.message}") // Status only.
+         if (state == ChatSendState.UNKNOWN) state = ChatSendState.REJECTED
+         outcome(ChatProblem.REFUSED)
+     } catch (_: JSONException) {
+diff --git a/media-rtc/src/main/java/io/github/muserooms/muse/audio/AndroidAudioEngine.kt b/media-rtc/src/main/java/io/github/muserooms/muse/audio/AndroidAudioEngine.kt
+index 69c5567..1d77a4d 100644
+--- a/media-rtc/src/main/java/io/github/muserooms/muse/audio/AndroidAudioEngine.kt
++++ b/media-rtc/src/main/java/io/github/muserooms/muse/audio/AndroidAudioEngine.kt
+@@ -229,6 +229,7 @@ internal fun writeAll(
+ class AndroidMic24kCapture(
+     private val deviceRate: Int = 24000,
+     private val fixedInputLatencyMs: Long? = null,
++    audioSource: Int = MediaRecorder.AudioSource.VOICE_RECOGNITION,
+ ) : VoicePcmSource, java.io.Closeable {
+     init {
+         require(deviceRate == 16000 || deviceRate == 24000 || deviceRate == 48000)
+@@ -256,7 +257,7 @@ class AndroidMic24kCapture(
+     private val minBuf = AudioRecord.getMinBufferSize(deviceRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+     @SuppressLint("MissingPermission")
+     private val record = AudioRecord(
+-        MediaRecorder.AudioSource.VOICE_RECOGNITION, deviceRate, AudioFormat.CHANNEL_IN_MONO,
++        audioSource, deviceRate, AudioFormat.CHANNEL_IN_MONO,
+         AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, QUEUE * deviceRate / 24000),
+     ).apply {
+         if (state != AudioRecord.STATE_INITIALIZED) {
+diff --git a/media-rtc/src/main/java/io/github/muserooms/muse/rtc/MuseOpus.kt b/media-rtc/src/main/java/io/github/muserooms/muse/rtc/MuseOpus.kt
+index 452b3ef..198184f 100644
+--- a/media-rtc/src/main/java/io/github/muserooms/muse/rtc/MuseOpus.kt
++++ b/media-rtc/src/main/java/io/github/muserooms/muse/rtc/MuseOpus.kt
+@@ -51,10 +51,13 @@ internal object OpusEngines {
+     val onAndroid: Boolean = System.getProperty("java.vm.name") == "Dalvik" ||
+         System.getProperty("java.vendor")?.contains("Android") == true
+ 
++    /** Android 9 has no Opus encoder, so the app ships libopus (libmuse_opus.so) and uses it there. */
++    private val platformCodec: Boolean = onAndroid && android.os.Build.VERSION.SDK_INT >= 29
++
+     fun encoder(bitrate: Int): OpusEncoderEngine =
+-        if (onAndroid) MediaCodecOpusEncoder(bitrate) else NativeOpusEncoder(bitrate)
++        if (platformCodec) MediaCodecOpusEncoder(bitrate) else NativeOpusEncoder(bitrate)
+ 
+-    fun decoder(): OpusDecoderEngine = if (onAndroid) MediaCodecOpusDecoder() else NativeOpusDecoder()
++    fun decoder(): OpusDecoderEngine = if (platformCodec) MediaCodecOpusDecoder() else NativeOpusDecoder()
+ }
+ 
+ private class NativeOpusEncoder(bitrate: Int) : OpusEncoderEngine {

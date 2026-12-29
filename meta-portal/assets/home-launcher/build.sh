@@ -15,7 +15,13 @@ OUT=$(mktemp -d); trap 'rm -rf "$OUT"' EXIT
 mkdir "$OUT/gen" "$OUT/classes"
 
 "$BT/aapt2" compile --dir res -o "$OUT/res.zip"
-"$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml --java "$OUT/gen" \
+# With a file named "with-voice" here, Hey Muse may hear while the home page shows. See references/voice.md: decide
+# before the first install, because changing it later means uninstalling, which erases the settings.
+cp AndroidManifest.xml "$OUT/AndroidManifest.xml"
+if [ -f with-voice ]; then
+  perl -pi -e 's/(package="local\.portal\.home")/$1 android:sharedUserId="local.portal.shared"/' "$OUT/AndroidManifest.xml"
+fi
+"$BT/aapt2" link -I "$JAR" --manifest "$OUT/AndroidManifest.xml" --java "$OUT/gen" \
   --min-sdk-version 28 --target-sdk-version 29 \
   --version-code "$(date +%s)" --version-name "$(date +%Y.%m.%d)" -o "$OUT/app.apk" "$OUT/res.zip"
 "$JAVA_HOME/bin/javac" --release 11 -encoding UTF-8 -Xlint:all,-options,-deprecation -cp "$JAR" -d "$OUT/classes" \

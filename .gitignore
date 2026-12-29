@@ -3,3 +3,6 @@ meta-portal-workspace/
 *.apk
 *.keystore
 .DS_Store
+meta-portal/assets/hey-muse/muse-gadget-android/
+meta-portal/assets/hey-muse/opus/
+with-voice

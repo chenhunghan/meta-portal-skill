@@ -30,8 +30,13 @@ adb shell am broadcast -n local.portal.home/.Setup       # restarts its helpers,
 #   --es contacts "'Alex Example,Sam Example'"           one-tap video calls, names as on Meta's card
 #   --es unit F                                          Fahrenheit (C is standard)
 #   --es vpnApp com.example.one --es tunnel Name         this app needs a WireGuard tunnel, see below
+#   --es withoutPin com.example.one                      opens while locked (withPin: asks again)
+#   --ez idleClock true                                  after a minute the page dims to a clock, no screensaver
 #   --ez forgetPin true                                  the parents forgot the PIN
 ```
+Thinking of hands-free voice, now or later? Read `voice.md` **before the first install**: it needs a file
+named `with-voice` at build time, and adding it afterwards means uninstalling, which erases the settings.
+
 On the device: "All apps" shows everything, hold an icon to remove it or to open it
 without the PIN, tap the weather to choose the city. New apps appear by themselves.
 

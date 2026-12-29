@@ -11,6 +11,7 @@ Cursor how Portals work. You say what you want, and the agent does it over a USB
 - "The kids may only open music. Everything else needs a PIN."
 - "I want to pick the Portal in the YouTube app on my iPhone, like a TV."
 - "Add a button that video calls Grandma."
+- "Let me say *Hey Muse* from the sofa and hear the answer."
 - "Stop the camera from watching all day, but keep video calls working."
 - "It shows *Factory data reset*. What do I press?"
 

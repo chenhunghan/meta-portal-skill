@@ -9,6 +9,8 @@ import android.content.Intent;
  *   adb shell am broadcast -n local.portal.home/.Setup --es apps com.facebook.aura,com.apple.android.music
  *   adb shell am broadcast -n local.portal.home/.Setup --es contacts "'Alex Example,Sam Example'"
  *   adb shell am broadcast -n local.portal.home/.Setup --ez forgetPin true
+ *   adb shell am broadcast -n local.portal.home/.Setup --es withoutPin some.app   (or --es withPin some.app)
+ *   adb shell am broadcast -n local.portal.home/.Setup --ez idleClock true   (a dim clock, no screensaver)
  *   adb shell am broadcast -n local.portal.home/.Setup --es vpnApp some.app --es tunnel Name   (see Vpn)
  */
 public final class Setup extends BroadcastReceiver {
@@ -22,6 +24,11 @@ public final class Setup extends BroadcastReceiver {
             Lock.forget(c);
             Guard.update(c);
         }
+        String free = i.getStringExtra("withoutPin");
+        if (free != null) Lock.setKids(c, free, true);
+        String asks = i.getStringExtra("withPin");
+        if (asks != null) Lock.setKids(c, asks, false);
+        if (i.hasExtra("idleClock")) HomeActivity.setIdleClock(c, i.getBooleanExtra("idleClock", false));
         String apps = i.getStringExtra("apps");
         if (apps != null) HomeActivity.saveApps(c, java.util.Arrays.asList(apps.split(",")));
         String unit = i.getStringExtra("unit");

@@ -1,6 +1,6 @@
 ---
 name: meta-portal
-description: Set up, customize and repair Meta/Facebook Portal smart displays (Portal, Portal Mini, Portal Go, Portal+, Portal TV) over ADB. Covers sideloading apps without Google Play, a new home screen or launcher, a parent lock, one-tap video calls, AirPlay and YouTube casting from a phone, screensaver, weather, camera privacy, larger text, speed, VPN, and recovery from crash loops or the "Factory data reset" screen. Use this whenever someone mentions a Portal device, an "aloha", "omni" or "terry" Android device, or com.facebook.aloha* packages, or wants to reuse, de-Facebook, kiosk or revive an old Facebook or Meta video-calling display, even if they don't mention ADB. Not for the Portal video games, web portals or Quest headsets.
+description: Set up, customize and repair Meta/Facebook Portal smart displays (Portal, Portal Mini, Portal Go, Portal+, Portal TV) over ADB. Covers sideloading apps without Google Play, a new home screen or launcher, a parent lock, one-tap video calls, AirPlay and YouTube casting from a phone, a hands-free voice assistant ("Hey Muse"), apps that get only silence from the microphone, screensaver, weather, camera privacy, larger text, speed, VPN, and recovery from crash loops or the "Factory data reset" screen. Use this whenever someone mentions a Portal device, an "aloha", "omni" or "terry" Android device, or com.facebook.aloha* packages, or wants to reuse, de-Facebook, kiosk or revive an old Facebook or Meta video-calling display, even if they don't mention ADB. Not for the Portal video games, web portals or Quest headsets.
 license: MIT
 ---
 
@@ -63,6 +63,7 @@ If the Portal shows a recovery or reset screen, or is crashing or restarting, go
 | A better home screen, a Home button that can be seen, a parent lock, weather | `references/home-screen.md` |
 | Messenger/WhatsApp calls, one-tap call buttons, the always-on camera | `references/calls-and-camera.md` |
 | AirPlay, "connect to a device" from the YouTube app, screensaver in the way | `references/phone-to-portal.md` |
+| "Hey Muse", hands-free voice, any app that must listen, microphone gives silence | `references/voice.md` |
 | Faster, larger text, smoother | `references/speed-and-display.md` |
 
 ## What is in the box
@@ -71,7 +72,8 @@ If the Portal shows a recovery or reset screen, or is crashing or restarting, go
   screen by label, screenshots, compiling apps. Run it with `bash`, without arguments for the list.
 - `assets/home-launcher/`: complete source of a small home app (Java, no libraries): clock, weather, app
   and contact tiles, volume, visible Back/Home buttons, parent lock, camera only during calls, AirPlay
-  helper, and "connect to a device" for YouTube. Made to be changed.
+  helper, "connect to a device" for YouTube, and a dim clock when idle. Made to be changed.
+- `assets/hey-muse/`: source of a voice assistant app for Muse that hears "Hey Muse" from the home page.
 - `assets/web-app/`: turns one website into an app, for services whose own app won't run.
 
 Copy the asset folders side by side into the owner's own folder before building. The first build makes
@@ -89,6 +91,8 @@ next restart is the most common false success.
   read that way; take a screenshot.
 - In scripts give every `adb shell` a `</dev/null`, or it swallows the rest of the script's input.
 - Force-stopping an app also stops its music.
+- Uninstalling an app, or clearing it, erases its settings. List for the owner what will be lost, for *every*
+  app it touches, and save what can be saved, before you do it.
 - Restarting is the only way to apply some settings (marked in the references).
 
 ## Limits to respect
